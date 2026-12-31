@@ -31,7 +31,8 @@ import bridging.SisruteRujukanKeluar;
 import laporan.DlgDiagnosaPenyakit;
 import informasi.InformasiAnalisaKamin;
 import keuangan.DlgKamar;
-import fungsi.WarnaTable;
+import fungsi.PeringatanLamaRawat;
+import fungsi.WarnaTableKamarInap;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
@@ -143,6 +144,7 @@ import rekammedis.RMMonitoringBromagePascaAnestesi;
 import rekammedis.RMMonitoringStewardPascaAnestesi;
 import rekammedis.RMPANSSRatingRanap;
 import rekammedis.RMPANSSRemisiRanap;
+import rekammedis.RMWHODASRanap;
 import rekammedis.RMPelaksanaanInformasiEdukasi;
 import rekammedis.RMPemantauanMEOWS;
 import rekammedis.RMPemantauanPEWS;
@@ -268,7 +270,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Rawat","Nomer RM","Nama Pasien","Alamat Pasien","Penanggung Jawab","Hubungan P.J.","Jenis Bayar","Kamar","Tarif Kamar",
             "Diagnosa Awal","Diagnosa Akhir","Tgl.Masuk","Jam Masuk","Tgl.Keluar","Jam Keluar",
-            "Ttl.Biaya","Stts.Pulang","Lama","Dokter P.J.","Kamar","Status Bayar","Agama"
+            "Ttl.Biaya","Stts.Pulang","Lama","Dokter P.J.","Kamar","Status Bayar","Agama","Hari Ke","Peringatan"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -278,7 +280,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
         tbKamIn.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbKamIn.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 22; i++) {
+        for (i = 0; i < 24; i++) {
             TableColumn column = tbKamIn.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -323,9 +325,13 @@ public class DlgKamarInap extends javax.swing.JDialog {
                 column.setMaxWidth(0);
             }else if(i==21){
                 column.setPreferredWidth(60);
+            }else if(i==22){
+                column.setPreferredWidth(50);
+            }else if(i==23){
+                column.setPreferredWidth(220);
             }
         }
-        tbKamIn.setDefaultRenderer(Object.class, new WarnaTable());
+        tbKamIn.setDefaultRenderer(Object.class, new WarnaTableKamarInap());
 
         norawat.setDocument(new batasInput((byte)17).getKata(norawat));
         kdkamar.setDocument(new batasInput((byte)15).getKata(kdkamar));
@@ -6514,6 +6520,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
                                                 @Override
                                                 public void windowClosed(WindowEvent e) {
                                                     formrawatinap=null;
+                                                    muatPeringatan();
                                                 }
                                             });
 
@@ -6579,6 +6586,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
                             @Override
                             public void windowClosed(WindowEvent e) {
                                 formrawatinap=null;
+                                muatPeringatan();
                             }
                         });
 
@@ -6605,6 +6613,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
                         return;
                     }    
                     formrawatinap.setVisible(true);
+                    tampilPeringatan(norawat.getText());
                }   
           }
       } 
@@ -8249,6 +8258,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
             }
             LCount.setText("" + tabMode.getRowCount());
             cacherawatinap.clearDataPasien();
+            muatPeringatan();
         }else{
             tampil();
         }
@@ -17547,6 +17557,75 @@ public class DlgKamarInap extends javax.swing.JDialog {
         }
     }
 
+    private void MnWHODASActionPerformed(java.awt.event.ActionEvent evt) {
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else{
+            if(tbKamIn.getSelectedRow()>-1){
+                if(tbKamIn.getValueAt(tbKamIn.getSelectedRow(),0).toString().equals("")){
+                    try {
+                        psanak=koneksi.prepareStatement(
+                            "select ranap_gabung.no_rawat2 from ranap_gabung where ranap_gabung.no_rawat=?");
+                        try {
+                            psanak.setString(1,tbKamIn.getValueAt(tbKamIn.getSelectedRow()-1,0).toString());
+                            rs2=psanak.executeQuery();
+                            if(rs2.next()){
+                                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                                RMWHODASRanap form=new RMWHODASRanap(null,false);
+                                segarkanPeringatan(form);
+                                form.isCek();
+                                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                                form.setLocationRelativeTo(internalFrame1);
+                                form.emptTeks();
+                                if(R1.isSelected()==true){
+                                    form.setNoRm(rs2.getString("no_rawat2"),new Date());
+                                }else if(R2.isSelected()==true){
+                                    form.setNoRm(rs2.getString("no_rawat2"),DTPCari2.getDate());
+                                }else if(R3.isSelected()==true){
+                                    form.setNoRm(rs2.getString("no_rawat2"),DTPCari4.getDate());
+                                }
+                                form.setVisible(true);
+                                this.setCursor(Cursor.getDefaultCursor());
+                            }else{
+                                JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu pasien...!!!");
+                                tbKamIn.requestFocus();
+                            }
+                        } catch(Exception ex){
+                            System.out.println("Notifikasi : "+ex);
+                        }finally{
+                              if(rs2 != null){
+                                  rs2.close();
+                              }
+                              if(psanak != null){
+                                  psanak.close();
+                              }
+                        }
+                    } catch (Exception e) {
+                        System.out.println(e);
+                    }
+                }else{
+                    this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                    RMWHODASRanap form=new RMWHODASRanap(null,false);
+                    segarkanPeringatan(form);
+                    form.isCek();
+                    form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                    form.setLocationRelativeTo(internalFrame1);
+                    form.emptTeks();
+                    if(R1.isSelected()==true){
+                        form.setNoRm(norawat.getText(),new Date());
+                    }else if(R2.isSelected()==true){
+                        form.setNoRm(norawat.getText(),DTPCari2.getDate());
+                    }else if(R3.isSelected()==true){
+                        form.setNoRm(norawat.getText(),DTPCari4.getDate());
+                    }
+                    form.setVisible(true);
+                    this.setCursor(Cursor.getDefaultCursor());
+                }
+            }
+        }
+    }
+
     private void MnCatatanObservasiVentilatorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnCatatanObservasiRanapActionPerformed
         if(tabMode.getRowCount()==0){
             JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
@@ -20467,7 +20546,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
                                   MnCheckListKriteriaMasukPICU,MnCheckListKriteriaKeluarPICU,MnHasilPemeriksaanTreadmill,MnHasilPemeriksaanECHOPediatrik,MnPenilaianAwalMedisJantung,MnSkriningGiziKehamilan,MnSerahTerimaBarangAnggotaTubuh,MnPermintaanKonsultasiPerawat,
                                   MnPersetujuanBimbinganRohani,MnPermintaanPerlindunganDariKekerasan,MnSuratPermohonanPrivasi,MnSuratPermintaanSecondOpinion,MnSuratPenolakanResusitasi,MnCatatanObservasiRuangOperasi,MnHasilPemeriksaanUSGAbdomen,MnIntervensiNyeriFarmakologi,
                                   MnIntervensiNyeriNonFarmakologi,MnPengajuanCutiPerawatanPasien,MnCheckListKriteriaMasukIsolasi,MnCheckListKriteriaKeluarIsolasi,MnAdmisiSkoringTOLAC,MnMonitoringTOLAC,MnHasilPersalinanTOLAC,MnLaporanReaksiTranfusi,MnPenilaianBISHOPScore,
-                                  MnMonitorPANSSEC,MnPANSSRating,MnPANSSRemisi,MnEdukasiPasienKeluarga;
+                                  MnMonitorPANSSEC,MnPANSSRating,MnPANSSRemisi,MnWHODAS,MnEdukasiPasienKeluarga;
     private widget.Menu MnHasilUSG,MnHasilEndoskopi,MnCatatanObservasi,MnEdukasi,MnSuratPersetujuan,MnHasilPemeriksaanAlat;
 
     private void tampil() {
@@ -20584,8 +20663,65 @@ public class DlgKamarInap extends javax.swing.JDialog {
                 protected void done() {
                     LCount.setText(""+i);
                     ceksukses = false;
+                    muatPeringatan();
                 }
             }.execute(); 
+        }
+    }
+
+    private void muatPeringatan() {
+        new SwingWorker<Map<String,PeringatanLamaRawat>, Void>() {
+            @Override
+            protected Map<String,PeringatanLamaRawat> doInBackground() {
+                return PeringatanLamaRawat.semua();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    Map<String,PeringatanLamaRawat> daftar=get();
+                    for(int baris=0;baris<tabMode.getRowCount();baris++){
+                        PeringatanLamaRawat peringatan=daftar.get(tabMode.getValueAt(baris,0)+"");
+                        tabMode.setValueAt(peringatan==null?"":""+peringatan.getHari(),baris,22);
+                        tabMode.setValueAt(peringatan==null?"":peringatan.getPesan(),baris,23);
+                    }
+                    tbKamIn.repaint();
+                } catch (Exception e) {
+                    System.out.println("Notif Peringatan : "+e);
+                }
+            }
+        }.execute();
+    }
+
+    private void segarkanPeringatan(RMWHODASRanap form) {
+        form.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                muatPeringatan();
+            }
+        });
+    }
+
+    private void tampilPeringatan(String norawatpasien) {
+        PeringatanLamaRawat peringatan=PeringatanLamaRawat.cari(norawatpasien);
+        if(peringatan==null||peringatan.getPesan().equals("")){
+            return;
+        }
+        
+        String pesan="Pasien sudah dirawat "+peringatan.getHari()+" hari.\n"+peringatan.getPesan()+".";
+        if(peringatan.isWhodasBelumDiisi()&&akses.getpenilaian_awal_medis_ranap()==true){
+            if(JOptionPane.showConfirmDialog(formrawatinap,pesan+"\n\nIsi WHODAS 2.0 sekarang?","Peringatan Lama Rawat",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)==JOptionPane.YES_OPTION){
+                RMWHODASRanap form=new RMWHODASRanap(null,false);
+                segarkanPeringatan(form);
+                form.isCek();
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.emptTeks();
+                form.setNoRm(norawatpasien,new Date());
+                form.setVisible(true);
+            }
+        }else{
+            JOptionPane.showMessageDialog(formrawatinap,pesan,"Peringatan Lama Rawat",JOptionPane.WARNING_MESSAGE);
         }
     }
 
@@ -21043,6 +21179,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
         MnMonitorPANSSEC.setEnabled(akses.getpenilaian_awal_medis_ranap());
         MnPANSSRating.setEnabled(akses.getpenilaian_awal_medis_ranap());
         MnPANSSRemisi.setEnabled(akses.getpenilaian_awal_medis_ranap());
+        MnWHODAS.setEnabled(akses.getpenilaian_awal_medis_ranap());
         MnCatatanObservasiVentilator.setEnabled(akses.getcatatan_observasi_ventilator());
         MnCatatanObservasiHemodialisa.setEnabled(akses.getcatatan_observasi_hemodialisa());
         MnMonitoringTOLAC.setEnabled(akses.getmonitoring_tolac());
@@ -21446,6 +21583,18 @@ public class DlgKamarInap extends javax.swing.JDialog {
         MnPANSSRemisi.setName("MnPANSSRemisi");
         MnPANSSRemisi.setPreferredSize(new java.awt.Dimension(210, 26));
         MnPANSSRemisi.addActionListener(this::MnPANSSRemisiActionPerformed);
+
+        MnWHODAS = new widget.MenuItem();
+        MnWHODAS.setBackground(new java.awt.Color(255, 255, 254));
+        MnWHODAS.setFont(new java.awt.Font("Tahoma", 0, 11));
+        MnWHODAS.setForeground(new java.awt.Color(50, 50, 50));
+        MnWHODAS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png")));
+        MnWHODAS.setText("WHODAS 2.0");
+        MnWHODAS.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnWHODAS.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        MnWHODAS.setName("MnWHODAS");
+        MnWHODAS.setPreferredSize(new java.awt.Dimension(210, 26));
+        MnWHODAS.addActionListener(this::MnWHODASActionPerformed);
 
         MnCatatanObservasiVentilator = new widget.MenuItem();
         MnCatatanObservasiVentilator.setBackground(new java.awt.Color(255, 255, 254));
@@ -22080,6 +22229,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
         MnCatatanObservasi.add(MnMonitorPANSSEC);
         MnCatatanObservasi.add(MnPANSSRating);
         MnCatatanObservasi.add(MnPANSSRemisi);
+        MnCatatanObservasi.add(MnWHODAS);
         MnCatatanObservasi.add(MnCatatanObservasiVentilator);
         MnCatatanObservasi.add(MnCatatanObservasiHemodialisa);
         MnCatatanObservasi.add(MnMonitoringReaksiTranfusi);

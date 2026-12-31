@@ -367,6 +367,7 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
         chkMonitorPANSSECRanap = new widget.CekBox();
         chkPANSSScore = new widget.CekBox();
         chkPANSSRemisi = new widget.CekBox();
+        chkWHODAS = new widget.CekBox();
         chkCatatanObservasiBayi = new widget.CekBox();
         chkCatatanObservasiRestrainNonFarmakologi = new widget.CekBox();
         chkCatatanObservasiVentilator = new widget.CekBox();
@@ -962,7 +963,7 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
         FormMenu.setBackground(new java.awt.Color(255, 255, 255));
         FormMenu.setBorder(null);
         FormMenu.setName("FormMenu"); // NOI18N
-        FormMenu.setPreferredSize(new java.awt.Dimension(255, 5120));
+        FormMenu.setPreferredSize(new java.awt.Dimension(255, 5130));
         FormMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 1, 1));
 
         chkSemua.setSelected(true);
@@ -1485,6 +1486,14 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
         chkPANSSRemisi.setOpaque(false);
         chkPANSSRemisi.setPreferredSize(new java.awt.Dimension(245, 22));
         FormMenu.add(chkPANSSRemisi);
+
+        chkWHODAS.setSelected(true);
+        chkWHODAS.setText("WHODAS 2.0");
+        chkWHODAS.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        chkWHODAS.setName("chkWHODAS"); // NOI18N
+        chkWHODAS.setOpaque(false);
+        chkWHODAS.setPreferredSize(new java.awt.Dimension(245, 22));
+        FormMenu.add(chkWHODAS);
 
         chkCatatanObservasiBayi.setSelected(true);
         chkCatatanObservasiBayi.setText("Catatan Observasi Bayi");
@@ -3815,6 +3824,7 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
     private widget.CekBox chkUjiFungsiKFR;
     private widget.CekBox chkFormAssesment;
     private widget.CekBox chkLembarProgramTerapi;
+    private widget.CekBox chkWHODAS;
     private widget.InternalFrame internalFrame1;
     private widget.InternalFrame internalFrame2;
     private widget.InternalFrame internalFrame8;
@@ -4301,6 +4311,7 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
                     menampilkanMonitorPANSSECRanap(rs.getString("no_rawat"));
                     menampilkanPANSSScore(rs.getString("no_rawat"));
                     menampilkanPANSSRemisi(rs.getString("no_rawat"));
+                    menampilkanWHODAS(rs.getString("no_rawat"));
                     menampilkanPemeriksaanRanap(rs.getString("no_rawat"));
                     menampilkanEdukasiPasienTerintegrasiRawatInap(rs.getString("no_rawat"));
                     menampilkanKonsultasiMedik(rs.getString("no_rawat"));
@@ -11327,6 +11338,105 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             }
         } catch (Exception e) {
             System.out.println("Notif PANSS Remisi : "+e);
+        }
+    }
+
+    private void menampilkanWHODAS(String norawat) {
+        try {
+            if(chkWHODAS.isSelected()==true){
+                String[][] butir={
+                    {"F1 - Nomor Identitas Responden","f1"},
+                    {"F2 - Nomor Identitas Pewawancara","f2"},
+                    {"F5 - Situasi hidup saat wawancara","f5"},
+                    {"A1 - Jenis kelamin","a1"},
+                    {"A2 - Usia (tahun)","a2"},
+                    {"A3 - Lama menempuh pendidikan (tahun)","a3"},
+                    {"A4 - Status perkawinan","a4"},
+                    {"A5 - Pekerjaan utama","a5"},
+                    {"S1 - Berdiri untuk jangka waktu lama, misalnya 30 menit?","s1"},
+                    {"S2 - Melakukan pekerjaan rumah?","s2"},
+                    {"S3 - Mempelajari hal baru, misalnya pergi ke tempat baru?","s3"},
+                    {"S4 - Apakah Anda mengalami kesulitan bergabung dalam beraktivitas di masyarakat? (kegiatan keagamaan, perayaan) seperti halnya yang dilakukan orang lain?","s4"},
+                    {"S5 - Sejauh mana kondisi kesehatan Anda memengaruhi Anda secara emosional?","s5"},
+                    {"S6 - Berkonsentrasi dalam melakukan sesuatu selama 10 menit?","s6"},
+                    {"S7 - Untuk berjalan dalam jarak yang jauh, misalnya 1 km?","s7"},
+                    {"S8 - Mandi","s8"},
+                    {"S9 - Berpakaian","s9"},
+                    {"S10 - Berhubungan dengan orang baru yang belum dikenal","s10"},
+                    {"S11 - Mempertahankan pertemanan","s11"},
+                    {"S12 - Kembali bekerja atau sekolah","s12"},
+                    {"H1 - Secara keseluruhan, dalam 30 hari terakhir, berapa hari Anda mengalami kesulitan tersebut? (hari)","h1"},
+                    {"H2 - Dalam 30 hari terakhir, selama berapa hari Anda sama sekali tidak mampu melakukan aktivitas atau pekerjaan seperti biasa karena ada masalah kesehatan? (hari)","h2"},
+                    {"H3 - Dalam 30 hari terakhir, dengan tidak mempertimbangkan hari di mana Anda sama sekali tidak mampu, berapa hari Anda harus mengurangi aktivitas atau pekerjaan yang biasa dilakukan karena masalah kesehatan tersebut? (hari)","h3"}
+                };
+                Map<String,String[]> pilihan=new HashMap<>();
+                pilihan.put("f5",new String[]{"Mandiri di komunitas","Hidup dengan bantuan (fisik, keuangan atau sosial)","Dirawat di rumah sakit"});
+                pilihan.put("a1",new String[]{"Laki-laki","Perempuan"});
+                pilihan.put("a4",new String[]{"Belum Kawin","Kawin","Berpisah","Cerai Hidup","Cerai Mati","Hidup bersama tanpa ikatan resmi"});
+                pilihan.put("a5",new String[]{"Karyawan","Wiraswasta","Pekerja sukarela","Pelajar","Ibu Rumah Tangga","Pensiunan","Tidak bekerja (alasan kesehatan)","Tidak bekerja (alasan lain)","Lain-lain"});
+                String[] skala={"Tidak Ada","Ringan","Sedang","Berat","Sangat berat atau tidak mampu melakukan"};
+                String[][] nilai=new String[2][butir.length];
+                String[] waktu={"",""},dokter={"",""};
+                boolean ada=false;
+                try {
+                    rs2=koneksi.prepareStatement(
+                        "select whodas_ranap.*,dokter.nm_dokter from whodas_ranap inner join dokter on whodas_ranap.kd_dokter=dokter.kd_dokter where whodas_ranap.no_rawat='"+norawat+"'").executeQuery();
+                    while(rs2.next()){
+                        int j=rs2.getString("titik_waktu").equals("43")?0:1;
+                        ada=true;
+                        waktu[j]=rs2.getString("tgl_perawatan")+" "+rs2.getString("jam_rawat");
+                        dokter[j]=rs2.getString("nm_dokter");
+                        for(int i=0;i<butir.length;i++){
+                            String isi=rs2.getString(butir[i][1]);
+                            String[] daftar=butir[i][1].startsWith("s")?skala:pilihan.get(butir[i][1]);
+                            nilai[j][i]=daftar==null?isi:isi+". "+daftar[Integer.parseInt(isi)-1];
+                        }
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notifikasi : "+e);
+                } finally{
+                    if(rs2!=null){
+                        rs2.close();
+                    }
+                }
+                if(ada==true){
+                    htmlContent.append(
+                      "<tr class='isi'>").append(
+                        "<td valign='top' width='2%'></td>").append(
+                        "<td valign='top' width='18%'>WHODAS 2.0</td>").append(
+                        "<td valign='top' width='1%' align='center'>:</td>").append(
+                        "<td valign='top' width='79%'>").append(
+                          "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>").append(
+                             "<tr>").append(
+                                 "<td width='46%' border='0'>Butir Penilaian</td>").append(
+                                 "<td width='27%' border='0' align='center'>Hari ke-43</td>").append(
+                                 "<td width='27%' border='0' align='center'>Hari ke-104</td>").append(
+                             "</tr>").append(
+                             "<tr>").append(
+                                 "<td border='0'>F4 - Waktu wawancara</td>").append(
+                                 "<td border='0' align='center'>").append(waktu[0]).append("</td>").append(
+                                 "<td border='0' align='center'>").append(waktu[1]).append("</td>").append(
+                             "</tr>").append(
+                             "<tr>").append(
+                                 "<td border='0'>Dokter Penanggung Jawab</td>").append(
+                                 "<td border='0' align='center'>").append(dokter[0]).append("</td>").append(
+                                 "<td border='0' align='center'>").append(dokter[1]).append("</td>").append(
+                             "</tr>");
+                    for(int i=0;i<butir.length;i++){
+                        htmlContent.append("<tr><td border='0' valign='top'>").append(butir[i][0]).append("</td>");
+                        for(int j=0;j<2;j++){
+                            htmlContent.append("<td border='0' align='center'>").append(nilai[j][i]==null?"":nilai[j][i]).append("</td>");
+                        }
+                        htmlContent.append("</tr>");
+                    }
+                    htmlContent.append(
+                          "</table>").append(
+                        "</td>").append(
+                      "</tr>");
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif WHODAS : "+e);
         }
     }
 
